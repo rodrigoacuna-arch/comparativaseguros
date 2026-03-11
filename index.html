@@ -1,0 +1,513 @@
+import { useState } from "react";
+
+const SQ = {
+  green: "#00C2A3", blue: "#01AED6", black: "#1C1C1C", white: "#FFFFFF",
+  gradient: "linear-gradient(135deg, #00C2A3 0%, #01AED6 100%)",
+  card: "#222222", border: "#2e2e2e", muted: "#888888",
+};
+
+const SeQuraLogo = ({ height = 24 }) => (
+  <svg height={height} viewBox="0 0 120 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <text x="0" y="24" fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="26" fill={SQ.white}>se</text>
+    <text x="30" y="24" fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="26" fill={SQ.green}>Q</text>
+    <text x="50" y="24" fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="26" fill={SQ.white}>ura</text>
+  </svg>
+);
+
+const CATEGORIES = ["device", "tickets"];
+const CATEGORY_LABELS = { device: "📱 Dispositivos", tickets: "🎟️ Entradas" };
+
+// Cada categoría puede tener un array de productos en vez de un objeto único
+const competitors = {
+  Revolut: {
+    logo: "🟣", plans: ["Plus", "Premium", "Metal", "Ultra"],
+    insuranceTypes: {
+      device: {
+        available: true,
+        products: [
+          {
+            name: "Purchase Protection",
+            plans: "Plus, Premium, Metal, Ultra", provider: "Qover",
+            highlights: ["Daño accidental y robo de artículos comprados con Revolut", "Móviles, laptops, tablets", "Cobertura hasta 12 meses post-compra", "1 reclamación por móvil al año"],
+            limits: "Solo artículos comprados íntegramente con Revolut. Sin BNPL.",
+            requirement: "Compra completa con tarjeta Revolut",
+            cost: "Incluido en Plus (€3.99/mes) y superiores",
+          },
+          {
+            name: "Refund Protection",
+            plans: "Plus, Premium, Metal, Ultra", provider: "Qover",
+            highlights: ["Reembolso si el comercio rechaza la devolución", "Artículo sin usar y comprado en los últimos 90 días", "Hasta €300 por reclamación"],
+            limits: "Artículo debe estar sin usar. Máximo 90 días desde la compra.",
+            requirement: "Compra con tarjeta Revolut",
+            cost: "Incluido en Plus (€3.99/mes) y superiores",
+          },
+        ],
+      },
+      tickets: {
+        available: true,
+        products: [
+          {
+            name: "Event Ticket Cancellation",
+            plans: "Plus, Premium, Metal, Ultra", provider: "Qover",
+            highlights: ["Cancelación si no puedes asistir por causas imprevistas", "Cubre eventos en UK y Europa", "Reembolso del coste de la entrada"],
+            limits: "Solo circunstancias específicas definidas en T&C",
+            requirement: "Entrada comprada con tarjeta Revolut",
+            cost: "Incluido en Plus (€3.99/mes) y superiores",
+          },
+        ],
+      },
+    },
+    gaps: ["No cubre compras por BNPL/plazos", "Requiere pagar con Revolut para activar cobertura", "Device insurance standalone discontinuado"],
+    strengths: ["Ecosistema amplio de planes", "Entradas incluidas desde el plan más básico de pago", "Integración total en-app"],
+  },
+  N26: {
+    logo: "🟢", plans: ["Standard", "Go", "Metal"],
+    insuranceTypes: {
+      device: {
+        available: true,
+        products: [
+          {
+            name: "Device Insurance (Metal incluido)",
+            plans: "Metal", provider: "Simplesurance / Allianz",
+            highlights: ["Daño accidental y robo", "Avería y daños por líquidos", "Dispositivo menor de 24 meses", "Cobertura hasta €2.500 por reclamación"],
+            limits: "Solo titular de la cuenta. Dispositivo < 24 meses.",
+            requirement: "Plan Metal activo",
+            cost: "Incluido en Metal (€16.90/mes)",
+          },
+          {
+            name: "Device Insurance (Add-on)",
+            plans: "Standard, Go, Metal", provider: "Simplesurance",
+            highlights: ["Disponible para cualquier plan N26", "Daño accidental, robo, avería, líquidos", "Cancelable en cualquier momento"],
+            limits: "Dispositivo debe tener menos de 24 meses",
+            requirement: "Ninguno — disponible sin plan premium",
+            cost: "Desde €4.33/mes (mensual o anual con descuento)",
+          },
+        ],
+      },
+      tickets: {
+        available: false,
+        products: [],
+      },
+    },
+    gaps: ["Sin cobertura de entradas", "Device standalone solo via app (no web)"],
+    strengths: ["Device insurance disponible para todos los planes vía add-on", "Allianz como asegurador: reputación fuerte", "Add-on mensual cancelable en cualquier momento"],
+  },
+  Bunq: {
+    logo: "🟦", plans: ["Free", "Core", "Pro", "Elite"],
+    insuranceTypes: {
+      device: {
+        available: true,
+        products: [
+          {
+            name: "Purchase Protection",
+            plans: "Easy Green / Elite", provider: "Companjon",
+            highlights: ["Garantía extendida en compras con tarjeta Metal", "Protección de compra para ciertos bienes"],
+            limits: "Solo plan Easy Green (renombrado Elite). Cobertura muy limitada.",
+            requirement: "Compra con tarjeta bunq Metal",
+            cost: "Incluido en plan Green/Elite (€17.99/mes)",
+          },
+        ],
+      },
+      tickets: {
+        available: false,
+        products: [],
+      },
+    },
+    gaps: ["Sin cobertura de entradas", "Device insurance muy limitado vs competidores"],
+    strengths: ["Activación automática (sin papeleo)", "Claims 100% in-app"],
+  },
+  Klarna: {
+    logo: "🩷", plans: ["Free", "Premium", "Max"],
+    insuranceTypes: {
+      device: {
+        available: true,
+        products: [
+          {
+            name: "Product Protection (checkout)",
+            plans: "Disponible via XCover en checkout", provider: "XCover / Cover Genius",
+            highlights: ["Protección de producto al momento de la compra", "Integrado en el flujo de checkout de Klarna", "Disponible para electrónica y otros bienes"],
+            limits: "Opcional en checkout, no incluido en plan base",
+            requirement: "Compra a través de Klarna",
+            cost: "Add-on en cada compra (precio variable por producto)",
+          },
+        ],
+      },
+      tickets: {
+        available: false,
+        products: [],
+      },
+    },
+    gaps: ["Sin cobertura de entradas confirmada en ES", "Device como plan standalone no está claro en EU"],
+    strengths: ["Embedded insurance en checkout: única en su clase", "BNPL nativo + seguro en mismo ecosistema"],
+  },
+};
+
+const genericOpportunities = [
+  { icon: "🔗", title: "Gap BNPL universal", desc: "Ningún competidor cubre compras financiadas en plazos. Es una exclusión explícita en Revolut y N26. El canal de compra a plazos queda desprotegido en todo el mercado." },
+  { icon: "🎟️", title: "Entradas: solo Revolut", desc: "Solo Revolut ofrece cancelación de entradas. N26, Bunq y Klarna no lo cubren. Es un segmento de alto valor emocional con baja penetración competitiva." },
+  { icon: "📱", title: "Device sin plan bancario", desc: "Casi todos los competidores requieren suscripción mensual para acceder al seguro de dispositivos. Nadie ofrece cobertura standalone desvinculada de una cuenta bancaria excepto N26 vía add-on." },
+  { icon: "🛒", title: "Punto de venta = punto de activación", desc: "Klarna es la única que activa el seguro en el momento de la compra. El resto lo requiere de forma retroactiva o previa. El checkout es el momento de mayor intención." },
+  { icon: "💸", title: "Precios opacos en España", desc: "Klarna no ha publicado precios de membresía para ES. Bunq Elite (€17.99) es el más caro para device básico. N26 es el más competitivo con el add-on a €4.33/mes." },
+  { icon: "👨‍👩‍👧", title: "Familia: solo N26 lo cubre bien", desc: "N26 incluye familia en seguros (cónyuge + hijos hasta 25 años). El resto solo cubre al titular. Es un diferenciador relevante para el segmento familiar." },
+];
+
+const ChatMessage = ({ role, content }) => (
+  <div className={`flex gap-3 mb-4 ${role === "user" ? "flex-row-reverse" : ""}`}>
+    <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 text-white"
+      style={{ background: role === "user" ? SQ.blue : SQ.gradient }}>
+      {role === "user" ? "R" : "sQ"}
+    </div>
+    <div className="max-w-xl px-4 py-3 rounded-2xl text-sm leading-relaxed"
+      style={role === "user"
+        ? { backgroundColor: SQ.blue, color: SQ.white, borderTopRightRadius: 4 }
+        : { backgroundColor: "#2a2a2a", color: "#e0e0e0", borderTopLeftRadius: 4 }}>
+      {content}
+    </div>
+  </div>
+);
+
+// Componente para mostrar uno o varios productos de una categoría
+const ProductDetail = ({ catData }) => {
+  const [activeProduct, setActiveProduct] = useState(0);
+  if (!catData?.available || !catData.products?.length) {
+    return (
+      <div className="rounded-xl p-8 text-center" style={{ backgroundColor: SQ.card }}>
+        <p className="text-2xl mb-2">—</p>
+        <p className="text-sm" style={{ color: SQ.muted }}>No disponible en ningún plan</p>
+      </div>
+    );
+  }
+  const products = catData.products;
+  const p = products[activeProduct];
+  return (
+    <div>
+      {/* Tabs de productos si hay más de uno */}
+      {products.length > 1 && (
+        <div className="flex gap-2 mb-4 flex-wrap">
+          {products.map((prod, i) => (
+            <button key={i} onClick={() => setActiveProduct(i)}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
+              style={activeProduct === i
+                ? { background: SQ.gradient, color: SQ.white }
+                : { backgroundColor: "#2a2a2a", color: SQ.muted, border: `1px solid ${SQ.border}` }}>
+              {prod.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="rounded-xl p-4" style={{ backgroundColor: SQ.card }}>
+          <h3 className="text-xs font-semibold uppercase mb-1" style={{ color: SQ.muted }}>Producto</h3>
+          <p className="font-semibold text-white mb-3">{p.name}</p>
+          <h3 className="text-xs font-semibold uppercase mb-2" style={{ color: SQ.muted }}>Coberturas</h3>
+          <ul className="space-y-2">
+            {p.highlights.map((h, i) => (
+              <li key={i} className="text-sm text-white flex items-start gap-2">
+                <span style={{ color: SQ.green }} className="mt-0.5">•</span>{h}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="space-y-3">
+          {[{ label: "Proveedor", value: p.provider }, { label: "Planes", value: p.plans }, { label: "Coste", value: p.cost }].map(item => (
+            <div key={item.label} className="rounded-xl p-4" style={{ backgroundColor: SQ.card }}>
+              <h3 className="text-xs font-semibold uppercase mb-2" style={{ color: SQ.muted }}>{item.label}</h3>
+              <p className="text-white text-sm">{item.value}</p>
+            </div>
+          ))}
+          {p.requirement && (
+            <div className="rounded-xl p-4" style={{ backgroundColor: "#2a1f00", border: "1px solid #604000" }}>
+              <h3 className="text-xs font-semibold uppercase mb-2" style={{ color: "#f59e0b" }}>⚠️ Requisito</h3>
+              <p className="text-sm" style={{ color: "#fcd34d" }}>{p.requirement}</p>
+            </div>
+          )}
+          {p.limits && (
+            <div className="rounded-xl p-4" style={{ backgroundColor: SQ.card }}>
+              <h3 className="text-xs font-semibold uppercase mb-2" style={{ color: SQ.muted }}>Limitaciones</h3>
+              <p className="text-sm" style={{ color: "#ccc" }}>{p.limits}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState("overview");
+  const [selectedCompetitor, setSelectedCompetitor] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState("device");
+  const [chatInput, setChatInput] = useState("");
+  const [chatHistory, setChatHistory] = useState([
+    { role: "assistant", content: "Hola 👋 Soy tu analista de inteligencia competitiva para el vertical de seguros. Pregúntame sobre los competidores, gaps de mercado o estrategias de entrada. ¿Arrancamos?" }
+  ]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const sendMessage = async () => {
+    if (!chatInput.trim() || isLoading) return;
+    const userMsg = chatInput.trim();
+    setChatInput("");
+    setChatHistory(prev => [...prev, { role: "user", content: userMsg }]);
+    setIsLoading(true);
+    const context = JSON.stringify({ competitors, genericOpportunities }, null, 2);
+    const systemPrompt = `Sos un analista senior de product marketing especializado en seguros embedded y fintech europeo. Datos de competencia de Revolut, N26, Bunq y Klarna en España:\n${context}\nRespondé en español (España, tuteo). Directo, estratégico, sin fluff. Máximo 4 párrafos.`;
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514", max_tokens: 1000,
+          system: systemPrompt,
+          messages: [
+            ...chatHistory.filter((_, i) => i > 0).map(m => ({ role: m.role, content: m.content })),
+            { role: "user", content: userMsg }
+          ]
+        })
+      });
+      const data = await res.json();
+      setChatHistory(prev => [...prev, { role: "assistant", content: data.content?.[0]?.text || "Error." }]);
+    } catch {
+      setChatHistory(prev => [...prev, { role: "assistant", content: "Error de conexión." }]);
+    }
+    setIsLoading(false);
+  };
+
+  const CompetitorCard = ({ name, data }) => (
+    <div onClick={() => { setSelectedCompetitor(name); setActiveTab("detail"); }}
+      className="rounded-xl p-4 cursor-pointer transition-all"
+      style={{ backgroundColor: SQ.card, border: `1px solid ${SQ.border}` }}
+      onMouseEnter={e => e.currentTarget.style.borderColor = SQ.green}
+      onMouseLeave={e => e.currentTarget.style.borderColor = SQ.border}>
+      <div className="flex items-center gap-3 mb-3">
+        <span className="text-2xl">{data.logo}</span>
+        <div>
+          <h3 className="font-bold text-white">{name}</h3>
+          <p className="text-xs" style={{ color: SQ.muted }}>{data.plans.join(" · ")}</p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        {CATEGORIES.map(cat => {
+          const ins = data.insuranceTypes[cat];
+          const count = ins?.products?.length || 0;
+          return (
+            <div key={cat} className="text-xs px-2 py-1 rounded-lg flex items-center justify-between"
+              style={ins?.available
+                ? { backgroundColor: `${SQ.green}20`, color: SQ.green }
+                : { backgroundColor: "#2a2a2a", color: "#444" }}>
+              <span>{CATEGORY_LABELS[cat]} {ins?.available ? "✓" : "—"}</span>
+              {ins?.available && count > 1 && (
+                <span className="text-xs px-1.5 py-0.5 rounded-full font-bold"
+                  style={{ backgroundColor: SQ.green, color: SQ.black }}>{count}</span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const MatrixView = () => (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr style={{ borderBottom: `1px solid ${SQ.border}` }}>
+            <th className="text-left py-3 px-3 font-medium" style={{ color: SQ.muted }}>Cobertura</th>
+            {Object.keys(competitors).map(name => (
+              <th key={name} className="py-3 px-3 text-center font-medium text-white">{name}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {CATEGORIES.map(cat => (
+            <tr key={cat} style={{ borderBottom: `1px solid ${SQ.border}` }}>
+              <td className="py-3 px-3 font-medium text-white">{CATEGORY_LABELS[cat]}</td>
+              {Object.entries(competitors).map(([name, data]) => {
+                const ins = data.insuranceTypes[cat];
+                const count = ins?.products?.length || 0;
+                return (
+                  <td key={name} className="py-3 px-3 text-center">
+                    {ins?.available ? (
+                      <div>
+                        <span className="text-lg" style={{ color: SQ.green }}>✓</span>
+                        {count > 1 && <p className="text-xs mt-1" style={{ color: SQ.green }}>{count} productos</p>}
+                        <p className="text-xs mt-1" style={{ color: SQ.muted }}>{ins.products[0]?.plans}</p>
+                      </div>
+                    ) : <span className="text-lg" style={{ color: "#444" }}>—</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+          <tr style={{ borderBottom: `1px solid ${SQ.border}` }}>
+            <td className="py-3 px-3 font-medium text-white">🔗 Cubre BNPL</td>
+            {Object.keys(competitors).map(name => (
+              <td key={name} className="py-3 px-3 text-center">
+                <span className="text-lg" style={{ color: "#ef4444" }}>✗</span>
+              </td>
+            ))}
+          </tr>
+          <tr>
+            <td className="py-3 px-3 font-medium text-white">💳 Requiere plan mensual</td>
+            {Object.keys(competitors).map(name => (
+              <td key={name} className="py-3 px-3 text-center">
+                <span className="text-xs" style={{ color: "#f59e0b" }}>Sí</span>
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+
+  const DetailView = ({ name }) => {
+    const data = competitors[name];
+    return (
+      <div>
+        <div className="flex items-center gap-3 mb-6">
+          <button onClick={() => { setActiveTab("overview"); setSelectedCompetitor(null); }}
+            className="text-sm" style={{ color: SQ.muted }}>← Volver</button>
+          <span className="text-2xl">{data.logo}</span>
+          <h2 className="text-xl font-bold text-white">{name}</h2>
+        </div>
+        {/* Tabs de categoría */}
+        <div className="flex gap-2 mb-6 flex-wrap">
+          {CATEGORIES.map(cat => (
+            <button key={cat} onClick={() => setSelectedCategory(cat)}
+              className="px-3 py-1.5 rounded-lg text-sm transition-all"
+              style={selectedCategory === cat
+                ? { background: SQ.gradient, color: SQ.white }
+                : { backgroundColor: SQ.card, color: SQ.muted, border: `1px solid ${SQ.border}` }}>
+              {CATEGORY_LABELS[cat]}
+              {data.insuranceTypes[cat]?.products?.length > 1 && (
+                <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full font-bold"
+                  style={{ backgroundColor: selectedCategory === cat ? "rgba(255,255,255,0.3)" : SQ.green, color: selectedCategory === cat ? SQ.white : SQ.black }}>
+                  {data.insuranceTypes[cat].products.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        {/* Detalle del producto(s) */}
+        <ProductDetail catData={data.insuranceTypes[selectedCategory]} />
+        {/* Fortalezas y gaps */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+          <div className="rounded-xl p-4" style={{ backgroundColor: SQ.card }}>
+            <h3 className="text-xs font-semibold uppercase mb-3" style={{ color: SQ.green }}>✓ Fortalezas</h3>
+            {data.strengths.map((s, i) => <p key={i} className="text-sm text-white mb-1">• {s}</p>)}
+          </div>
+          <div className="rounded-xl p-4" style={{ backgroundColor: SQ.card }}>
+            <h3 className="text-xs font-semibold uppercase mb-3" style={{ color: "#ef4444" }}>✗ Gaps</h3>
+            {data.gaps.map((g, i) => <p key={i} className="text-sm text-white mb-1">• {g}</p>)}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const OpportunitiesView = () => (
+    <div className="space-y-4">
+      <p className="text-sm mb-2" style={{ color: SQ.muted }}>Gaps y oportunidades detectados en el mercado — independiente de cualquier player.</p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {genericOpportunities.map((opp, i) => (
+          <div key={i} className="rounded-xl p-4" style={{ backgroundColor: SQ.card, border: `1px solid ${SQ.border}` }}>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xl">{opp.icon}</span>
+              <h3 className="font-semibold text-white text-sm">{opp.title}</h3>
+            </div>
+            <p className="text-sm" style={{ color: "#ccc" }}>{opp.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  const tabs = [
+    { id: "overview", label: "🏠 Overview" },
+    { id: "matrix", label: "📊 Matriz" },
+    { id: "opportunities", label: "🎯 Oportunidades" },
+    { id: "chat", label: "💬 Consultar IA" },
+  ];
+
+  return (
+    <div className="min-h-screen text-white" style={{ fontFamily: "system-ui, sans-serif", backgroundColor: SQ.black }}>
+      <div className="max-w-5xl mx-auto p-4">
+        <div className="flex items-center justify-between mb-6 pb-4" style={{ borderBottom: `1px solid ${SQ.border}` }}>
+          <div className="flex items-center gap-3">
+            <SeQuraLogo height={28} />
+            <span className="text-sm font-medium" style={{ color: SQ.muted }}>· Insurance Competitive Intelligence</span>
+          </div>
+          <span className="text-xs px-2 py-1 rounded-full" style={{ backgroundColor: "#2a2a2a", color: SQ.muted }}>Mar 2026</span>
+        </div>
+
+        <div className="flex gap-2 mb-6 flex-wrap">
+          {tabs.map(tab => (
+            <button key={tab.id}
+              onClick={() => { setActiveTab(tab.id); setSelectedCompetitor(null); }}
+              className="px-4 py-2 rounded-lg text-sm font-medium transition-all"
+              style={activeTab === tab.id || (tab.id === "overview" && activeTab === "detail")
+                ? { background: SQ.gradient, color: SQ.white }
+                : { backgroundColor: SQ.card, color: SQ.muted, border: `1px solid ${SQ.border}` }}>
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {activeTab === "overview" && (
+          <div>
+            <p className="text-sm mb-4" style={{ color: SQ.muted }}>Clic en un competidor para ver el detalle. El número indica cuántos productos tiene en esa categoría.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {Object.entries(competitors).map(([name, data]) => <CompetitorCard key={name} name={name} data={data} />)}
+            </div>
+          </div>
+        )}
+
+        {activeTab === "detail" && selectedCompetitor && <DetailView name={selectedCompetitor} />}
+
+        {activeTab === "matrix" && (
+          <div>
+            <p className="text-sm mb-4" style={{ color: SQ.muted }}>Comparación directa entre competidores.</p>
+            <div className="rounded-xl p-4" style={{ backgroundColor: SQ.card }}>
+              <MatrixView />
+            </div>
+          </div>
+        )}
+
+        {activeTab === "opportunities" && <OpportunitiesView />}
+
+        {activeTab === "chat" && (
+          <div className="flex flex-col" style={{ height: "420px" }}>
+            <div className="flex-1 overflow-y-auto rounded-xl p-4 mb-4" style={{ backgroundColor: "#1a1a1a" }}>
+              {chatHistory.map((msg, i) => <ChatMessage key={i} role={msg.role} content={msg.content} />)}
+              {isLoading && (
+                <div className="flex gap-3">
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white" style={{ background: SQ.gradient }}>sQ</div>
+                  <div className="px-4 py-3 rounded-2xl text-sm" style={{ backgroundColor: "#2a2a2a", color: SQ.muted }}>Analizando...</div>
+                </div>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <input value={chatInput} onChange={e => setChatInput(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && sendMessage()}
+                placeholder="Ej: ¿Qué competidor tiene el modelo más replicable?"
+                className="flex-1 rounded-xl px-4 py-3 text-sm text-white focus:outline-none"
+                style={{ backgroundColor: SQ.card, border: `1px solid ${SQ.border}` }} />
+              <button onClick={sendMessage} disabled={isLoading}
+                className="px-5 py-3 rounded-xl text-sm font-medium text-white disabled:opacity-50"
+                style={{ background: SQ.gradient }}>
+                Enviar
+              </button>
+            </div>
+            <div className="flex gap-2 mt-2 flex-wrap">
+              {["¿Quién tiene el mejor modelo de device insurance?", "¿Deberíamos entrar en seguro de entradas?", "¿Cuál es el gap más grande del mercado?"].map(q => (
+                <button key={q} onClick={() => setChatInput(q)}
+                  className="text-xs px-3 py-1.5 rounded-lg"
+                  style={{ backgroundColor: SQ.card, color: SQ.muted, border: `1px solid ${SQ.border}` }}>
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
